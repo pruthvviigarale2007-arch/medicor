@@ -9,7 +9,28 @@ import {
 } from "./offlineDb";
 import { refreshQueueState } from "./syncEngine";
 
-const API_BASE = import.meta.env.VITE_API_URL || "/api/v1";
+const DEFAULT_API_BASE = import.meta.env.VITE_API_URL || "/api/v1";
+
+export function normalizeApiUrl(input: string): string {
+  const trimmed = input.trim().replace(/\/+$/, "");
+  if (!trimmed) return DEFAULT_API_BASE;
+  if (trimmed.endsWith("/api/v1")) return trimmed;
+  return `${trimmed}/api/v1`;
+}
+
+export function getApiBase(): string {
+  const saved = localStorage.getItem("medicore_api_url");
+  return saved ? normalizeApiUrl(saved) : DEFAULT_API_BASE;
+}
+
+export function setApiBase(url: string) {
+  const trimmed = url.trim();
+  if (!trimmed) {
+    localStorage.removeItem("medicore_api_url");
+  } else {
+    localStorage.setItem("medicore_api_url", normalizeApiUrl(trimmed));
+  }
+}
 
 export class ApiError extends Error {
   status: number;
@@ -322,7 +343,7 @@ export async function apiRequest<T = unknown>(
   }
 
   try {
-    const res = await fetch(`${API_BASE}${path}`, {
+    const res = await fetch(`${getApiBase()}${path}`, {
       ...options,
       method,
       headers,
@@ -335,6 +356,12 @@ export async function apiRequest<T = unknown>(
         errBody = await res.json();
       } catch {
         // non-json error
+      }
+      if (res.status === 405 && getApiBase() === "/api/v1") {
+        throw new ApiError(
+          "Backend API URL is not configured (405 on static host). Open 'API Server URL' below and enter your Cloudflare Tunnel or backend URL.",
+          405
+        );
       }
       const detailText =
         errBody.details && errBody.details.length > 0

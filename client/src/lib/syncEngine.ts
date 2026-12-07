@@ -1,12 +1,11 @@
 import { useEffect, useState } from "react";
+import { getApiBase } from "./api";
 import {
   getQueuedMutations,
   QueuedMutation,
   removeQueuedMutation,
   updateQueuedMutation,
 } from "./offlineDb";
-
-const API_BASE = import.meta.env.VITE_API_URL || "/api/v1";
 
 export interface SyncState {
   isOnline: boolean;
@@ -73,7 +72,7 @@ export async function syncPendingMutations(options?: {
       if (item.branchId) headers.set("x-branch-id", item.branchId);
       headers.set("x-idempotency-key", item.idempotencyKey);
 
-      const res = await fetch(`${API_BASE}${item.path}`, {
+      const res = await fetch(`${getApiBase()}${item.path}`, {
         method: item.method,
         headers,
         body: item.body !== undefined ? JSON.stringify(item.body) : undefined,
