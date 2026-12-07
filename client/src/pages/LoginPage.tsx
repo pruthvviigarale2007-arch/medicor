@@ -1,8 +1,7 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ChevronDown } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
-import { ApiError, getApiBase, setApiBase } from "../lib/api";
+import { ApiError } from "../lib/api";
 import { Button, Input } from "../components/ui/Primitives";
 
 export const LoginPage: React.FC = () => {
@@ -11,38 +10,21 @@ export const LoginPage: React.FC = () => {
 
   const [email, setEmail] = useState("admin@medicore.in");
   const [password, setPassword] = useState("Medicore@2026");
-  const [apiUrl, setApiUrl] = useState(getApiBase() === "/api/v1" ? "" : getApiBase());
-  const [showApiConfig, setShowApiConfig] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-    setNotice("");
     setSubmitting(true);
     try {
-      if (apiUrl.trim()) {
-        setApiBase(apiUrl);
-      }
       await login(email, password);
       navigate("/");
     } catch (err) {
-      const msg = err instanceof ApiError ? err.message : "Unable to sign in";
-      setError(msg);
-      if (err instanceof ApiError && err.status === 405) {
-        setShowApiConfig(true);
-      }
+      setError(err instanceof ApiError ? err.message : "Unable to sign in");
     } finally {
       setSubmitting(false);
     }
-  };
-
-  const handleSaveApiUrl = () => {
-    setApiBase(apiUrl);
-    setError("");
-    setNotice(apiUrl.trim() ? `API URL saved: ${getApiBase()}` : "Reset to default /api/v1");
   };
 
   return (
@@ -64,12 +46,6 @@ export const LoginPage: React.FC = () => {
           <p className="text-xs text-slate-500 mt-1">
             Sign in with your administrator credentials
           </p>
-
-          {notice && (
-            <div className="mt-4 rounded-lg bg-teal-50 border border-teal-200 px-3 py-2 text-xs text-teal-800">
-              {notice}
-            </div>
-          )}
 
           {error && (
             <div className="mt-4 rounded-lg bg-rose-50 border border-rose-200 px-3 py-2 text-xs text-rose-700">
@@ -106,35 +82,6 @@ export const LoginPage: React.FC = () => {
               {submitting ? "Signing in..." : "Sign in"}
             </Button>
           </form>
-
-          <div className="mt-5 pt-4 border-t border-slate-100">
-            <button
-              type="button"
-              onClick={() => setShowApiConfig((s) => !s)}
-              className="w-full flex items-center justify-between text-xs text-slate-500 hover:text-navy-900"
-            >
-              <span>API Server URL</span>
-              <ChevronDown
-                className={`w-3.5 h-3.5 transition-transform duration-150 ${
-                  showApiConfig ? "rotate-180" : ""
-                }`}
-              />
-            </button>
-
-            {showApiConfig && (
-              <div className="mt-3 space-y-2.5">
-                <Input
-                  label="Backend or Cloudflare Tunnel URL"
-                  value={apiUrl}
-                  onChange={(e) => setApiUrl(e.target.value)}
-                  placeholder="https://your-tunnel.trycloudflare.com"
-                />
-                <Button type="button" size="sm" variant="outline" onClick={handleSaveApiUrl} className="w-full">
-                  Save API URL
-                </Button>
-              </div>
-            )}
-          </div>
         </div>
       </div>
 

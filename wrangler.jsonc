@@ -1,8 +1,14 @@
 {
   "name": "medicore",
   "compatibility_date": "2026-12-01",
+  "main": "./worker.ts",
   "assets": {
     "directory": "./client/dist",
-    "not_found_handling": "single-page-application"
+    "not_found_handling": "single-page-application",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/uploads/*"]
+  },
+  "vars": {
+    "API_ORIGIN": "https://scanning-control-kills-appears.trycloudflare.com"
   }
 }
