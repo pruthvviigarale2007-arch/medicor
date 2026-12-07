@@ -1,6 +1,7 @@
 import dotenv from "dotenv";
 
-dotenv.config();
+// Reload .env values on watch restarts
+dotenv.config({ override: true });
 
 export const env = {
   port: Number(process.env.PORT || 5000),
