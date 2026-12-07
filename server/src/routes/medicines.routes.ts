@@ -5,6 +5,7 @@ import * as XLSX from "xlsx";
 import { prisma } from "../lib/prisma.js";
 import { createAuditLog } from "../lib/audit.js";
 import { extractGtinFromScan, PHARMA_BARCODE_REGISTRY } from "../lib/barcodeRegistry.js";
+import { buildMedicineSearchWhere, matchesNormalizedQuery } from "../lib/medicineSearch.js";
 import { authenticate, requirePermission } from "../middleware/auth.js";
 import { uploadSpreadsheet } from "../middleware/upload.js";
 import { validateBody } from "../middleware/validate.js";
@@ -251,21 +252,16 @@ router.get("/", requirePermission("medicines:view"), async (req, res, next) => {
     const sortBy = (req.query.sortBy as string | undefined) || "name";
     const sortDir = req.query.sortDir === "desc" ? "desc" : "asc";
 
-    const where: Record<string, unknown> = { deletedAt: null };
+    const baseWhere: Record<string, unknown> = { deletedAt: null };
+    if (categoryId) baseWhere.categoryId = categoryId;
+    if (manufacturerId) baseWhere.manufacturerId = manufacturerId;
+    if (rackLocation) baseWhere.rackLocation = { equals: rackLocation, mode: "insensitive" };
+    if (status && (status === "ACTIVE" || status === "INACTIVE")) baseWhere.status = status;
+
+    const where: Record<string, unknown> = { ...baseWhere };
     if (search) {
-      where.OR = [
-        { name: { contains: search, mode: "insensitive" } },
-        { genericName: { contains: search, mode: "insensitive" } },
-        { brandName: { contains: search, mode: "insensitive" } },
-        { medicineCode: { contains: search, mode: "insensitive" } },
-        { barcode: { contains: search, mode: "insensitive" } },
-        { rackLocation: { contains: search, mode: "insensitive" } },
-      ];
+      Object.assign(where, buildMedicineSearchWhere(search) || {});
     }
-    if (categoryId) where.categoryId = categoryId;
-    if (manufacturerId) where.manufacturerId = manufacturerId;
-    if (rackLocation) where.rackLocation = { equals: rackLocation, mode: "insensitive" };
-    if (status && (status === "ACTIVE" || status === "INACTIVE")) where.status = status;
 
     const orderBy =
       sortBy === "medicineCode"
@@ -276,26 +272,28 @@ router.get("/", requirePermission("medicines:view"), async (req, res, next) => {
         ? { createdAt: sortDir as "asc" | "desc" }
         : { name: sortDir as "asc" | "desc" };
 
-    const [medicines, distinctRacks] = await Promise.all([
+    const includeConfig = {
+      category: true,
+      manufacturer: true,
+      inventories: {
+        where: req.activeBranchId ? { branchId: req.activeBranchId } : {},
+        include: { branch: { select: { id: true, name: true, code: true } } },
+      },
+      batches: {
+        where: {
+          ...(req.activeBranchId ? { branchId: req.activeBranchId } : {}),
+          availableQty: { gt: 0 },
+        },
+        orderBy: { expiryDate: "asc" as const },
+        take: 5,
+      },
+    };
+
+    let [medicines, distinctRacks] = await Promise.all([
       prisma.medicine.findMany({
         where,
         orderBy,
-        include: {
-          category: true,
-          manufacturer: true,
-          inventories: {
-            where: req.activeBranchId ? { branchId: req.activeBranchId } : {},
-            include: { branch: { select: { id: true, name: true, code: true } } },
-          },
-          batches: {
-            where: {
-              ...(req.activeBranchId ? { branchId: req.activeBranchId } : {}),
-              availableQty: { gt: 0 },
-            },
-            orderBy: { expiryDate: "asc" },
-            take: 5,
-          },
-        },
+        include: includeConfig,
       }),
       prisma.medicine.findMany({
         where: { deletedAt: null },
@@ -304,6 +302,20 @@ router.get("/", requirePermission("medicines:view"), async (req, res, next) => {
         orderBy: { rackLocation: "asc" },
       }),
     ]);
+
+    if (search && medicines.length === 0) {
+      const candidates = await prisma.medicine.findMany({
+        where: baseWhere,
+        orderBy,
+        include: includeConfig,
+      });
+      medicines = candidates.filter((m) =>
+        matchesNormalizedQuery(
+          [m.name, m.genericName, m.brandName, m.strength, m.medicineCode, m.rackLocation, m.barcode],
+          search
+        )
+      );
+    }
 
     const formatted = medicines.map((m) => ({
       ...m,

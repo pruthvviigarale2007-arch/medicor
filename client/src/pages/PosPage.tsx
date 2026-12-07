@@ -11,6 +11,7 @@ import {
   Search,
   ShoppingBag,
   Trash2,
+  X,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { apiRequest, ApiError, downloadFile } from "../lib/api";
@@ -98,6 +99,7 @@ export const PosPage: React.FC = () => {
   const [mobilePane, setMobilePane] = useState<"catalog" | "cart">("catalog");
   const [query, setQuery] = useState("");
   const [rackFilter, setRackFilter] = useState("");
+  const [racks, setRacks] = useState<string[]>([]);
   const [results, setResults] = useState<PosMedicine[]>([]);
   const [cart, setCart] = useState<CartLine[]>([]);
   const [customers, setCustomers] = useState<Array<{ id: string; fullName: string; phone: string }>>([]);
@@ -175,8 +177,11 @@ export const PosPage: React.FC = () => {
         branchId: posBranchId,
       });
       if (rack) params.set("rack", rack);
-      const res = await apiRequest<{ items: PosMedicine[] }>(`/pos/search?${params.toString()}`);
+      const res = await apiRequest<{ items: PosMedicine[]; racks?: string[] }>(`/pos/search?${params.toString()}`);
       setResults(res.items);
+      if (res.racks && res.racks.length > 0) {
+        setRacks(res.racks);
+      }
 
       // Auto-add if exact barcode scanned
       if (qText.trim().length >= 8) {
@@ -221,13 +226,13 @@ export const PosPage: React.FC = () => {
   }, [query, rackFilter, posBranchId, searchMedicines, loadAux]);
 
   const availableRacks = useMemo(() => {
-    const set = new Set<string>();
+    const set = new Set<string>(racks);
     results.forEach((m) => {
       if (m.rackLocation) set.add(m.rackLocation);
     });
     if (rackFilter) set.add(rackFilter);
     return Array.from(set).sort();
-  }, [results, rackFilter]);
+  }, [racks, results, rackFilter]);
 
   const cartQtyByMed = useMemo(() => {
     const map = new Map<string, number>();
@@ -455,9 +460,19 @@ export const PosPage: React.FC = () => {
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="Search medicine name, rack (e.g. Rack A-01), or scan barcode..."
-                    className="w-full h-11 pl-10 pr-4 rounded-xl border border-slate-200 text-sm focus:border-teal-600 focus:outline-none"
+                    className="w-full h-11 pl-10 pr-10 rounded-xl border border-slate-200 text-sm focus:border-teal-600 focus:outline-none"
                     autoFocus
                   />
+                  {query && (
+                    <button
+                      type="button"
+                      onClick={() => setQuery("")}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-navy-900"
+                      aria-label="Clear search"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  )}
                 </div>
 
                 {availableRacks.length > 0 && (

@@ -5,6 +5,7 @@ import PDFDocument from "pdfkit";
 import { prisma } from "../lib/prisma.js";
 import { createAuditLog, emitNotification } from "../lib/audit.js";
 import { computeGstSplit, num, roundMoney } from "../lib/decimal.js";
+import { buildMedicineSearchWhere, matchesNormalizedQuery } from "../lib/medicineSearch.js";
 import { authenticate, requirePermission, resolveTargetBranchId } from "../middleware/auth.js";
 import { validateBody } from "../middleware/validate.js";
 import { syncInventoryTotal } from "./inventory.routes.js";
@@ -21,39 +22,57 @@ router.get("/search", requirePermission("pos:sell"), async (req, res, next) => {
     if (!branchId) return res.status(400).json({ error: "Select a specific branch for POS billing" });
 
     const now = new Date();
-    const medicines = await prisma.medicine.findMany({
-      where: {
-        deletedAt: null,
-        status: "ACTIVE",
-        ...(rack ? { rackLocation: { equals: rack, mode: "insensitive" } } : {}),
-        ...(q
-          ? {
-              OR: [
-                { name: { contains: q, mode: "insensitive" } },
-                { genericName: { contains: q, mode: "insensitive" } },
-                { brandName: { contains: q, mode: "insensitive" } },
-                { barcode: { equals: q } },
-                { medicineCode: { contains: q, mode: "insensitive" } },
-                { rackLocation: { contains: q, mode: "insensitive" } },
-              ],
-            }
-          : {}),
-      },
-      orderBy: { name: "asc" },
-      take: 40,
-      include: {
-        category: { select: { name: true } },
-        batches: {
-          where: {
-            branchId,
-            status: "ACTIVE",
-            availableQty: { gt: 0 },
-            expiryDate: { gt: now }, // FEFO: automatically exclude expired, quarantined, recalled
-          },
-          orderBy: { expiryDate: "asc" },
+    const baseWhere: Prisma.MedicineWhereInput = {
+      deletedAt: null,
+      status: "ACTIVE",
+      ...(rack ? { rackLocation: { equals: rack, mode: "insensitive" } } : {}),
+    };
+    const searchWhere = q ? buildMedicineSearchWhere(q) : undefined;
+    const includeConfig = {
+      category: { select: { name: true } },
+      batches: {
+        where: {
+          branchId,
+          status: "ACTIVE" as const,
+          availableQty: { gt: 0 },
+          expiryDate: { gt: now }, // FEFO: automatically exclude expired, quarantined, recalled
         },
+        orderBy: { expiryDate: "asc" as const },
       },
-    });
+    };
+
+    let [medicines, distinctRacks] = await Promise.all([
+      prisma.medicine.findMany({
+        where: searchWhere ? { ...baseWhere, ...searchWhere } : baseWhere,
+        orderBy: { name: "asc" },
+        take: 40,
+        include: includeConfig,
+      }),
+      prisma.medicine.findMany({
+        where: { deletedAt: null, status: "ACTIVE" },
+        distinct: ["rackLocation"],
+        select: { rackLocation: true },
+        orderBy: { rackLocation: "asc" },
+      }),
+    ]);
+
+    // Fallback punctuation/space-stripped match (e.g. "pand" -> "Pan-D", "racka01" -> "Rack A-01")
+    if (q && medicines.length === 0) {
+      const candidates = await prisma.medicine.findMany({
+        where: baseWhere,
+        orderBy: { name: "asc" },
+        take: 250,
+        include: includeConfig,
+      });
+      medicines = candidates
+        .filter((m) =>
+          matchesNormalizedQuery(
+            [m.name, m.genericName, m.brandName, m.strength, m.medicineCode, m.rackLocation, m.barcode],
+            q
+          )
+        )
+        .slice(0, 40);
+    }
 
     const items = medicines.map((m) => ({
       id: m.id,
@@ -81,7 +100,11 @@ router.get("/search", requirePermission("pos:sell"), async (req, res, next) => {
       })),
     }));
 
-    return res.json({ items, branchId });
+    return res.json({
+      items,
+      racks: distinctRacks.map((r) => r.rackLocation).filter(Boolean),
+      branchId,
+    });
   } catch (err) {
     next(err);
   }

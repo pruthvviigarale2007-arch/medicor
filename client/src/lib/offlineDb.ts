@@ -184,20 +184,24 @@ export async function offlinePosSearchFallback(
       name: string;
       genericName: string;
       medicineCode: string;
+      rackLocation?: string;
       barcode?: string | null;
     }>;
+    racks?: string[];
     branchId: string;
   };
 
   if (!q) return data;
+  const norm = (s: string | null | undefined) => (s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const normQ = norm(q);
+  const tokens = (q.match(/[a-zA-Z]+|\d+/g) || [q]).map(norm).filter(Boolean);
+
   return {
     branchId: data.branchId,
-    items: data.items.filter(
-      (i) =>
-        i.name.toLowerCase().includes(q) ||
-        i.genericName.toLowerCase().includes(q) ||
-        i.medicineCode.toLowerCase().includes(q) ||
-        (i.barcode && i.barcode.toLowerCase().includes(q))
-    ),
+    racks: data.racks,
+    items: data.items.filter((i) => {
+      const hay = norm(`${i.name} ${i.genericName} ${i.medicineCode} ${i.rackLocation || ""} ${i.barcode || ""}`);
+      return hay.includes(normQ) || (tokens.length > 0 && tokens.every((t) => hay.includes(t)));
+    }),
   };
 }
