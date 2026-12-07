@@ -30,10 +30,25 @@ import adminRoutes from "./routes/admin.routes.js";
 export function createApp() {
   const app = express();
 
+  const allowedOrigins = env.corsOrigin.split(",").map((s) => s.trim()).filter(Boolean);
+
   app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
   app.use(
     cors({
-      origin: env.corsOrigin.split(",").map((s) => s.trim()),
+      origin: (origin, cb) => {
+        if (!origin) return cb(null, true);
+        const allowed = allowedOrigins.some((pattern) => {
+          if (pattern === "*") return true;
+          if (pattern.includes("*")) {
+            const regex = new RegExp(
+              "^" + pattern.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*") + "$"
+            );
+            return regex.test(origin);
+          }
+          return pattern === origin;
+        });
+        cb(null, allowed);
+      },
       credentials: true,
       allowedHeaders: ["Content-Type", "Authorization", "x-branch-id", "x-idempotency-key"],
     })

@@ -23,8 +23,12 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
 
-  // Let api.ts + IndexedDB handle all API calls and uploads directly
-  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/uploads/")) {
+  // Let api.ts + IndexedDB handle all API calls, uploads, and cross-origin requests directly
+  if (
+    url.origin !== self.location.origin ||
+    url.pathname.startsWith("/api/") ||
+    url.pathname.startsWith("/uploads/")
+  ) {
     return;
   }
 
