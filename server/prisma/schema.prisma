@@ -430,6 +430,7 @@ model Medicine {
   barcode          String?                    @unique
   prescriptionType PrescriptionClassification @default(OTC)
   description      String?
+  rackLocation     String                     @default("Rack A-01")
   storageCondition String                     @default("Store below 25°C in a dry place")
   minReorderLevel  Int                        @default(50)
   status           AccountStatus              @default(ACTIVE)
@@ -447,6 +448,7 @@ model Medicine {
 
   @@index([name])
   @@index([genericName])
+  @@index([rackLocation])
   @@index([categoryId])
   @@index([manufacturerId])
   @@index([status, deletedAt])

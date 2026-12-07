@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Camera, Download, Plus, ScanBarcode, Search, Upload, X } from "lucide-react";
+import { Camera, Download, MapPin, Plus, ScanBarcode, Search, Upload, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { apiRequest, ApiError, downloadFile } from "../lib/api";
 import {
@@ -38,6 +38,7 @@ interface MedicineRow {
   hsnCode: string;
   gstRate: number;
   barcode?: string | null;
+  rackLocation: string;
   prescriptionType: string;
   description?: string | null;
   storageCondition: string;
@@ -51,18 +52,32 @@ interface MedicineRow {
     mrp: number;
     sellingPrice: number;
     availableQty: number;
+    storageLocation?: string;
     status: string;
   }>;
 }
+
+const RACK_SUGGESTIONS = [
+  "Rack A-01",
+  "Rack A-02",
+  "Rack B-01",
+  "Rack B-02",
+  "Rack C-01",
+  "Rack D-01",
+  "Rack E-01",
+  "Cold Fridge F-01",
+];
 
 export const MedicinesPage: React.FC = () => {
   const { can } = useAuth();
   const [medicines, setMedicines] = useState<MedicineRow[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [manufacturers, setManufacturers] = useState<Manufacturer[]>([]);
+  const [racks, setRacks] = useState<string[]>([]);
   const [search, setSearch] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [manufacturerId, setManufacturerId] = useState("");
+  const [rackFilter, setRackFilter] = useState("");
   const [sortBy, setSortBy] = useState("name");
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -94,6 +109,7 @@ export const MedicinesPage: React.FC = () => {
     hsnCode: "30049099",
     gstRate: "12",
     barcode: "",
+    rackLocation: "Rack A-01",
     prescriptionType: "OTC",
     storageCondition: "Store below 25°C in a dry place",
     minReorderLevel: "50",
@@ -105,17 +121,19 @@ export const MedicinesPage: React.FC = () => {
     if (search) params.set("search", search);
     if (categoryId) params.set("categoryId", categoryId);
     if (manufacturerId) params.set("manufacturerId", manufacturerId);
+    if (rackFilter) params.set("rackLocation", rackFilter);
     params.set("sortBy", sortBy);
 
     const [mRes, cRes, mfgRes] = await Promise.all([
-      apiRequest<{ medicines: MedicineRow[] }>(`/medicines?${params.toString()}`),
+      apiRequest<{ medicines: MedicineRow[]; racks?: string[] }>(`/medicines?${params.toString()}`),
       apiRequest<{ categories: Category[] }>("/medicines/meta/categories"),
       apiRequest<{ manufacturers: Manufacturer[] }>("/medicines/meta/manufacturers"),
     ]);
     setMedicines(mRes.medicines);
+    setRacks(mRes.racks || []);
     setCategories(cRes.categories);
     setManufacturers(mfgRes.manufacturers);
-  }, [search, categoryId, manufacturerId, sortBy]);
+  }, [search, categoryId, manufacturerId, rackFilter, sortBy]);
 
   useEffect(() => {
     loadData();
@@ -169,6 +187,7 @@ export const MedicinesPage: React.FC = () => {
         packSize: d.packSize || prev.packSize,
         hsnCode: d.hsnCode || prev.hsnCode,
         gstRate: String(d.gstRate ?? prev.gstRate),
+        rackLocation: d.rackLocation || prev.rackLocation,
         prescriptionType: d.prescriptionType || prev.prescriptionType,
         storageCondition: d.storageCondition || prev.storageCondition,
         minReorderLevel: String(d.minReorderLevel ?? prev.minReorderLevel),
@@ -323,6 +342,7 @@ export const MedicinesPage: React.FC = () => {
       hsnCode: "30049099",
       gstRate: "12",
       barcode: "",
+      rackLocation: "Rack A-01",
       prescriptionType: "OTC",
       storageCondition: "Store below 25°C in a dry place",
       minReorderLevel: "50",
@@ -349,6 +369,7 @@ export const MedicinesPage: React.FC = () => {
       hsnCode: m.hsnCode,
       gstRate: String(m.gstRate),
       barcode: m.barcode || "",
+      rackLocation: m.rackLocation || "Rack A-01",
       prescriptionType: m.prescriptionType,
       storageCondition: m.storageCondition,
       minReorderLevel: String(m.minReorderLevel),
@@ -446,10 +467,22 @@ export const MedicinesPage: React.FC = () => {
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search name, generic, barcode"
+                placeholder="Search name, generic, rack, barcode"
                 className="w-full h-9 pl-9 pr-3 rounded-lg border border-slate-200 text-xs focus:border-teal-600 focus:outline-none"
               />
             </div>
+            <select
+              value={rackFilter}
+              onChange={(e) => setRackFilter(e.target.value)}
+              className="h-9 rounded-lg border border-slate-200 px-3 text-xs bg-white"
+            >
+              <option value="">All Racks</option>
+              {racks.map((r) => (
+                <option key={r} value={r}>
+                  {r}
+                </option>
+              ))}
+            </select>
             <select
               value={categoryId}
               onChange={(e) => setCategoryId(e.target.value)}
@@ -480,6 +513,7 @@ export const MedicinesPage: React.FC = () => {
               className="h-9 rounded-lg border border-slate-200 px-3 text-xs bg-white"
             >
               <option value="name">Sort: Name</option>
+              <option value="rackLocation">Sort: Rack</option>
               <option value="medicineCode">Sort: Code</option>
               <option value="createdAt">Sort: Newest</option>
             </select>
@@ -519,6 +553,7 @@ export const MedicinesPage: React.FC = () => {
               <tr>
                 <th className="px-4 py-3 font-medium">Code</th>
                 <th className="px-4 py-3 font-medium">Medicine &amp; Generic</th>
+                <th className="px-4 py-3 font-medium">Rack</th>
                 <th className="px-4 py-3 font-medium">Category</th>
                 <th className="px-4 py-3 font-medium">Manufacturer</th>
                 <th className="px-4 py-3 font-medium">Pack / HSN</th>
@@ -542,6 +577,12 @@ export const MedicinesPage: React.FC = () => {
                     <div className="text-[11px] text-slate-500">
                       {m.genericName} • {m.strength}
                     </div>
+                  </td>
+                  <td className="px-4 py-3 whitespace-nowrap">
+                    <span className="inline-flex items-center gap-1 rounded-md bg-teal-50 border border-teal-200 px-2 py-0.5 font-mono text-[11px] font-medium text-teal-800">
+                      <MapPin className="w-3 h-3 text-teal-600" />
+                      {m.rackLocation || "Rack A-01"}
+                    </span>
                   </td>
                   <td className="px-4 py-3">{m.category.name}</td>
                   <td className="px-4 py-3">{m.manufacturer.name}</td>
@@ -701,6 +742,32 @@ export const MedicinesPage: React.FC = () => {
             <option value="NARCOTIC">Narcotic</option>
           </Select>
           <Input label="Min Reorder Level" type="number" required value={form.minReorderLevel} onChange={(e) => setForm({ ...form, minReorderLevel: e.target.value })} />
+          <div className="sm:col-span-2 space-y-2">
+            <Input
+              label="Rack / Shelf Location"
+              required
+              value={form.rackLocation}
+              onChange={(e) => setForm({ ...form, rackLocation: e.target.value })}
+              placeholder="e.g. Rack A-01, Cold Fridge F-01"
+            />
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+              <span className="text-slate-500">Quick racks:</span>
+              {RACK_SUGGESTIONS.map((rack) => (
+                <button
+                  key={rack}
+                  type="button"
+                  onClick={() => setForm({ ...form, rackLocation: rack })}
+                  className={`px-2 py-0.5 rounded border transition-colors ${
+                    form.rackLocation === rack
+                      ? "bg-teal-600 text-white border-teal-600"
+                      : "bg-white text-slate-700 border-slate-200 hover:border-teal-600"
+                  }`}
+                >
+                  {rack}
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="sm:col-span-2">
             <Input label="Storage Requirements" value={form.storageCondition} onChange={(e) => setForm({ ...form, storageCondition: e.target.value })} />
           </div>
@@ -730,7 +797,8 @@ export const MedicinesPage: React.FC = () => {
       >
         {selectedMed && (
           <div className="space-y-4 text-xs">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+              <div><span className="text-slate-500 block">Rack Location</span><span className="font-mono font-semibold text-teal-700">{selectedMed.rackLocation || "Rack A-01"}</span></div>
               <div><span className="text-slate-500 block">Generic</span><span className="font-medium">{selectedMed.genericName}</span></div>
               <div><span className="text-slate-500 block">Storage</span><span className="font-medium">{selectedMed.storageCondition}</span></div>
               <div><span className="text-slate-500 block">Barcode</span><span className="font-mono">{selectedMed.barcode || "—"}</span></div>
@@ -742,6 +810,7 @@ export const MedicinesPage: React.FC = () => {
                 <thead className="bg-slate-50 text-slate-600">
                   <tr>
                     <th className="px-3 py-2">Batch</th>
+                    <th className="px-3 py-2">Rack</th>
                     <th className="px-3 py-2">Expiry</th>
                     <th className="px-3 py-2">MRP</th>
                     <th className="px-3 py-2">Selling Price</th>
@@ -750,11 +819,12 @@ export const MedicinesPage: React.FC = () => {
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {selectedMed.batches.length === 0 ? (
-                    <tr><td colSpan={5} className="px-3 py-4 text-center text-slate-500">No active batches</td></tr>
+                    <tr><td colSpan={6} className="px-3 py-4 text-center text-slate-500">No active batches</td></tr>
                   ) : (
                     selectedMed.batches.map((b) => (
                       <tr key={b.id}>
                         <td className="px-3 py-2 font-mono">{b.batchNumber}</td>
+                        <td className="px-3 py-2 font-mono text-teal-700">{b.storageLocation || selectedMed.rackLocation}</td>
                         <td className="px-3 py-2">{formatDate(b.expiryDate)}</td>
                         <td className="px-3 py-2 tabular-nums">{formatINR(b.mrp)}</td>
                         <td className="px-3 py-2 tabular-nums">{formatINR(b.sellingPrice)}</td>

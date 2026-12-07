@@ -303,25 +303,25 @@ async function main() {
 
   // 8. Medicines Catalogue
   const medSeeds = [
-    { code: "MED-101", name: "Dolo 650", generic: "Paracetamol", brand: "Dolo", cat: "Tablets", mfg: "MNK", comp: "Paracetamol IP 650mg", form: "Tablet", str: "650mg", pack: "15 Tabs", hsn: "30049099", gst: 12, bc: "8901234500101", rx: "OTC", reorder: 80, cost: 21, mrp: 34, sell: 32 },
-    { code: "MED-102", name: "Augmentin 625 Duo", generic: "Amoxycillin + Clavulanic Acid", brand: "Augmentin", cat: "Tablets", mfg: "GSK", comp: "Amoxycillin 500mg + Clavulanate 125mg", form: "Tablet", str: "625mg", pack: "10 Tabs", hsn: "30041020", gst: 12, bc: "8901234500102", rx: "SCHEDULE_H1", reorder: 60, cost: 145, mrp: 218, sell: 205 },
-    { code: "MED-103", name: "Pan-D Capsule", generic: "Pantoprazole + Domperidone", brand: "Pan-D", cat: "Capsules", mfg: "ABT", comp: "Pantoprazole 40mg + Domperidone 30mg SR", form: "Capsule", str: "40mg/30mg", pack: "15 Caps", hsn: "30049099", gst: 12, bc: "8901234500103", rx: "SCHEDULE_H", reorder: 70, cost: 128, mrp: 199, sell: 185 },
-    { code: "MED-104", name: "Azithral 500", generic: "Azithromycin", brand: "Azithral", cat: "Tablets", mfg: "CIPLA", comp: "Azithromycin IP 500mg", form: "Tablet", str: "500mg", pack: "5 Tabs", hsn: "30042019", gst: 12, bc: "8901234500104", rx: "SCHEDULE_H", reorder: 50, cost: 82, mrp: 132, sell: 122 },
-    { code: "MED-105", name: "Ascoril LS Syrup", generic: "Levosalbutamol + Ambroxol + Guaiphenesin", brand: "Ascoril", cat: "Syrups", mfg: "DRL", comp: "Levosalbutamol 1mg + Ambroxol 30mg/5ml", form: "Syrup", str: "100ml", pack: "100ml Bottle", hsn: "30049099", gst: 12, bc: "8901234500105", rx: "SCHEDULE_H", reorder: 40, cost: 78, mrp: 124, sell: 118 },
-    { code: "MED-106", name: "Lantus SoloStar Pen", generic: "Insulin Glargine", brand: "Lantus", cat: "Injections", mfg: "SUN", comp: "Insulin Glargine 100 IU/ml", form: "Injection", str: "100 IU/ml", pack: "3ml Prefilled Pen", hsn: "30043110", gst: 5, bc: "8901234500106", rx: "SCHEDULE_H", reorder: 20, cost: 495, mrp: 685, sell: 650 },
-    { code: "MED-107", name: "Betadine Ointment", generic: "Povidone-Iodine", brand: "Betadine", cat: "Ointments", mfg: "MNK", comp: "Povidone-Iodine 5% w/w", form: "Ointment", str: "5%", pack: "20g Tube", hsn: "30049099", gst: 12, bc: "8901234500107", rx: "OTC", reorder: 40, cost: 68, mrp: 112, sell: 105 },
-    { code: "MED-108", name: "Refresh Tears Eye Drops", generic: "Carboxymethylcellulose", brand: "Refresh", cat: "Drops", mfg: "ABT", comp: "Carboxymethylcellulose Sodium 0.5%", form: "Eye Drops", str: "0.5%", pack: "10ml Vial", hsn: "30049099", gst: 12, bc: "8901234500108", rx: "OTC", reorder: 35, cost: 92, mrp: 148, sell: 139 },
-    { code: "MED-109", name: "Accu-Chek Active Strips", generic: "Blood Glucose Test Strips", brand: "Accu-Chek", cat: "Medical devices", mfg: "ABT", comp: "Diagnostic Glucose Strips", form: "Device Consumable", str: "50 Strips", pack: "50 Strips Box", hsn: "38220090", gst: 12, bc: "8901234500109", rx: "OTC", reorder: 25, cost: 690, mrp: 975, sell: 920 },
-    { code: "MED-110", name: "3M Micropore Surgical Tape", generic: "Hypoallergenic Paper Tape", brand: "Micropore", cat: "Surgical supplies", mfg: "CIPLA", comp: "Non-woven Rayon Backing 1 inch", form: "Surgical", str: "1 inch", pack: "1 Roll", hsn: "30059090", gst: 5, bc: "8901234500110", rx: "OTC", reorder: 60, cost: 48, mrp: 85, sell: 78 },
-    { code: "MED-111", name: "Cetaphil Gentle Cleanser", generic: "Skin Cleanser", brand: "Cetaphil", cat: "Personal care", mfg: "GSK", comp: "Niacinamide + Panthenol Gentle Formula", form: "Lotion", str: "250ml", pack: "250ml Bottle", hsn: "33049990", gst: 18, bc: "8901234500111", rx: "OTC", reorder: 25, cost: 410, mrp: 635, sell: 595 },
-    { code: "MED-112", name: "Telma 40", generic: "Telmisartan", brand: "Telma", cat: "Tablets", mfg: "SUN", comp: "Telmisartan IP 40mg", form: "Tablet", str: "40mg", pack: "15 Tabs", hsn: "30049099", gst: 12, bc: "8901234500112", rx: "SCHEDULE_H", reorder: 90, cost: 138, mrp: 226, sell: 210 },
+    { code: "MED-101", name: "Dolo 650", generic: "Paracetamol", brand: "Dolo", cat: "Tablets", mfg: "MNK", comp: "Paracetamol IP 650mg", form: "Tablet", str: "650mg", pack: "15 Tabs", hsn: "30049099", gst: 12, bc: "8901234500101", rx: "OTC", rack: "Rack A-01", reorder: 80, cost: 21, mrp: 34, sell: 32 },
+    { code: "MED-102", name: "Augmentin 625 Duo", generic: "Amoxycillin + Clavulanic Acid", brand: "Augmentin", cat: "Tablets", mfg: "GSK", comp: "Amoxycillin 500mg + Clavulanate 125mg", form: "Tablet", str: "625mg", pack: "10 Tabs", hsn: "30041020", gst: 12, bc: "8901234500102", rx: "SCHEDULE_H1", rack: "Rack A-02", reorder: 60, cost: 145, mrp: 218, sell: 205 },
+    { code: "MED-103", name: "Pan-D Capsule", generic: "Pantoprazole + Domperidone", brand: "Pan-D", cat: "Capsules", mfg: "ABT", comp: "Pantoprazole 40mg + Domperidone 30mg SR", form: "Capsule", str: "40mg/30mg", pack: "15 Caps", hsn: "30049099", gst: 12, bc: "8901234500103", rx: "SCHEDULE_H", rack: "Rack B-01", reorder: 70, cost: 128, mrp: 199, sell: 185 },
+    { code: "MED-104", name: "Azithral 500", generic: "Azithromycin", brand: "Azithral", cat: "Tablets", mfg: "CIPLA", comp: "Azithromycin IP 500mg", form: "Tablet", str: "500mg", pack: "5 Tabs", hsn: "30042019", gst: 12, bc: "8901234500104", rx: "SCHEDULE_H", rack: "Rack A-02", reorder: 50, cost: 82, mrp: 132, sell: 122 },
+    { code: "MED-105", name: "Ascoril LS Syrup", generic: "Levosalbutamol + Ambroxol + Guaiphenesin", brand: "Ascoril", cat: "Syrups", mfg: "DRL", comp: "Levosalbutamol 1mg + Ambroxol 30mg/5ml", form: "Syrup", str: "100ml", pack: "100ml Bottle", hsn: "30049099", gst: 12, bc: "8901234500105", rx: "SCHEDULE_H", rack: "Rack C-01", reorder: 40, cost: 78, mrp: 124, sell: 118 },
+    { code: "MED-106", name: "Lantus SoloStar Pen", generic: "Insulin Glargine", brand: "Lantus", cat: "Injections", mfg: "SUN", comp: "Insulin Glargine 100 IU/ml", form: "Injection", str: "100 IU/ml", pack: "3ml Prefilled Pen", hsn: "30043110", gst: 5, bc: "8901234500106", rx: "SCHEDULE_H", rack: "Cold Fridge F-01", reorder: 20, cost: 495, mrp: 685, sell: 650 },
+    { code: "MED-107", name: "Betadine Ointment", generic: "Povidone-Iodine", brand: "Betadine", cat: "Ointments", mfg: "MNK", comp: "Povidone-Iodine 5% w/w", form: "Ointment", str: "5%", pack: "20g Tube", hsn: "30049099", gst: 12, bc: "8901234500107", rx: "OTC", rack: "Rack D-01", reorder: 40, cost: 68, mrp: 112, sell: 105 },
+    { code: "MED-108", name: "Refresh Tears Eye Drops", generic: "Carboxymethylcellulose", brand: "Refresh", cat: "Drops", mfg: "ABT", comp: "Carboxymethylcellulose Sodium 0.5%", form: "Eye Drops", str: "0.5%", pack: "10ml Vial", hsn: "30049099", gst: 12, bc: "8901234500108", rx: "OTC", rack: "Rack D-02", reorder: 35, cost: 92, mrp: 148, sell: 139 },
+    { code: "MED-109", name: "Accu-Chek Active Strips", generic: "Blood Glucose Test Strips", brand: "Accu-Chek", cat: "Medical devices", mfg: "ABT", comp: "Diagnostic Glucose Strips", form: "Device Consumable", str: "50 Strips", pack: "50 Strips Box", hsn: "38220090", gst: 12, bc: "8901234500109", rx: "OTC", rack: "Rack E-01", reorder: 25, cost: 690, mrp: 975, sell: 920 },
+    { code: "MED-110", name: "3M Micropore Surgical Tape", generic: "Hypoallergenic Paper Tape", brand: "Micropore", cat: "Surgical supplies", mfg: "CIPLA", comp: "Non-woven Rayon Backing 1 inch", form: "Surgical", str: "1 inch", pack: "1 Roll", hsn: "30059090", gst: 5, bc: "8901234500110", rx: "OTC", rack: "Rack E-02", reorder: 60, cost: 48, mrp: 85, sell: 78 },
+    { code: "MED-111", name: "Cetaphil Gentle Cleanser", generic: "Skin Cleanser", brand: "Cetaphil", cat: "Personal care", mfg: "GSK", comp: "Niacinamide + Panthenol Gentle Formula", form: "Lotion", str: "250ml", pack: "250ml Bottle", hsn: "33049990", gst: 18, bc: "8901234500111", rx: "OTC", rack: "Rack F-01", reorder: 25, cost: 410, mrp: 635, sell: 595 },
+    { code: "MED-112", name: "Telma 40", generic: "Telmisartan", brand: "Telma", cat: "Tablets", mfg: "SUN", comp: "Telmisartan IP 40mg", form: "Tablet", str: "40mg", pack: "15 Tabs", hsn: "30049099", gst: 12, bc: "8901234500112", rx: "SCHEDULE_H", rack: "Rack B-02", reorder: 90, cost: 138, mrp: 226, sell: 210 },
   ];
 
-  const medRecords: Array<{ id: string; code: string; cost: number; mrp: number; sell: number; gst: number }> = [];
+  const medRecords: Array<{ id: string; code: string; rack: string; cost: number; mrp: number; sell: number; gst: number }> = [];
   for (const m of medSeeds) {
     const rec = await prisma.medicine.upsert({
       where: { medicineCode: m.code },
-      update: {},
+      update: { rackLocation: m.rack },
       create: {
         medicineCode: m.code,
         name: m.name,
@@ -336,12 +336,13 @@ async function main() {
         hsnCode: m.hsn,
         gstRate: m.gst,
         barcode: m.bc,
+        rackLocation: m.rack,
         prescriptionType: m.rx as "OTC" | "SCHEDULE_H" | "SCHEDULE_H1",
         storageCondition: m.cat === "Injections" ? "Cold chain 2°C – 8°C" : "Store below 25°C in a dry place",
         minReorderLevel: m.reorder,
       },
     });
-    medRecords.push({ id: rec.id, code: m.code, cost: m.cost, mrp: m.mrp, sell: m.sell, gst: m.gst });
+    medRecords.push({ id: rec.id, code: m.code, rack: m.rack, cost: m.cost, mrp: m.mrp, sell: m.sell, gst: m.gst });
   }
 
   // 9. Batches & Inventory across branches (including near-expiry and expired batch for realistic alerts)
@@ -372,7 +373,7 @@ async function main() {
             gstRate: m.gst,
             initialQty: finalQty + 30,
             availableQty: finalQty,
-            storageLocation: `Rack ${String.fromCharCode(65 + (idx % 4))}-0${(idx % 6) + 1}`,
+            storageLocation: m.rack,
             status: "ACTIVE",
           },
         });
@@ -456,6 +457,13 @@ async function main() {
       where: { branchId_medicineId: { branchId: hq.id, medicineId: medRecords[8].id } },
       data: { totalAvailableQty: 12, reorderLevel: 30 },
     });
+  } else {
+    for (const m of medRecords) {
+      await prisma.medicineBatch.updateMany({
+        where: { medicineId: m.id, status: "ACTIVE" },
+        data: { storageLocation: m.rack },
+      });
+    }
   }
 
   // 10. Customers & Prescriptions

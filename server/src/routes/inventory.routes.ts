@@ -151,7 +151,7 @@ const addBatchSchema = z.object({
   mrp: z.coerce.number().positive(),
   sellingPrice: z.coerce.number().positive(),
   quantity: z.coerce.number().int().positive(),
-  storageLocation: z.string().default("Rack A-01"),
+  storageLocation: z.string().trim().optional(),
 });
 
 router.post("/batches", requirePermission("inventory:manage"), validateBody(addBatchSchema), async (req, res, next) => {
@@ -183,7 +183,7 @@ router.post("/batches", requirePermission("inventory:manage"), validateBody(addB
           gstRate: medicine.gstRate,
           initialQty: data.quantity,
           availableQty: data.quantity,
-          storageLocation: data.storageLocation,
+          storageLocation: data.storageLocation || medicine.rackLocation || "Rack A-01",
           status: "ACTIVE",
         },
       });

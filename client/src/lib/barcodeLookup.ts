@@ -13,6 +13,7 @@ export interface BarcodeLookupDetails {
   hsnCode: string;
   gstRate: number;
   barcode: string;
+  rackLocation?: string;
   prescriptionType: "OTC" | "SCHEDULE_H" | "SCHEDULE_H1" | "SCHEDULE_X" | "NARCOTIC";
   storageCondition: string;
   minReorderLevel: number;

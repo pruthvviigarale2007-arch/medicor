@@ -28,6 +28,7 @@ const medicineSchema = z.object({
   barcode: z.string().optional().nullable(),
   prescriptionType: z.nativeEnum(PrescriptionClassification).default("OTC"),
   description: z.string().optional().nullable(),
+  rackLocation: z.string().trim().min(1).max(60).optional().default("Rack A-01"),
   storageCondition: z.string().optional().default("Store below 25°C in a dry place"),
   minReorderLevel: z.coerce.number().int().min(1).default(50),
 });
@@ -120,6 +121,7 @@ router.get("/export", requirePermission("medicines:view"), async (req, res, next
       "HSN Code": m.hsnCode,
       "GST %": Number(m.gstRate),
       Barcode: m.barcode || "",
+      "Rack Location": m.rackLocation,
       "Prescription Type": m.prescriptionType,
       "Reorder Level": m.minReorderLevel,
       "Total Stock": m.inventories.reduce((acc, inv) => acc + inv.totalAvailableQty, 0),
@@ -200,6 +202,7 @@ router.post(
             packSize: String(r["Pack Size"] || "10 Tabs"),
             hsnCode: String(r["HSN Code"] || "30049099"),
             gstRate: Number(r["GST %"] || 12),
+            rackLocation: String(r["Rack Location"] || r["rackLocation"] || r["Rack"] || "Rack A-01").trim(),
           },
           create: {
             medicineCode: code,
@@ -215,6 +218,7 @@ router.post(
             hsnCode: String(r["HSN Code"] || "30049099"),
             gstRate: Number(r["GST %"] || 12),
             barcode: r["Barcode"] ? String(r["Barcode"]) : null,
+            rackLocation: String(r["Rack Location"] || r["rackLocation"] || r["Rack"] || "Rack A-01").trim(),
             minReorderLevel: Number(r["Reorder Level"] || 50),
           },
         });
@@ -242,6 +246,7 @@ router.get("/", requirePermission("medicines:view"), async (req, res, next) => {
     const search = (req.query.search as string | undefined)?.trim();
     const categoryId = req.query.categoryId as string | undefined;
     const manufacturerId = req.query.manufacturerId as string | undefined;
+    const rackLocation = (req.query.rackLocation as string | undefined)?.trim();
     const status = req.query.status as string | undefined;
     const sortBy = (req.query.sortBy as string | undefined) || "name";
     const sortDir = req.query.sortDir === "desc" ? "desc" : "asc";
@@ -254,46 +259,61 @@ router.get("/", requirePermission("medicines:view"), async (req, res, next) => {
         { brandName: { contains: search, mode: "insensitive" } },
         { medicineCode: { contains: search, mode: "insensitive" } },
         { barcode: { contains: search, mode: "insensitive" } },
+        { rackLocation: { contains: search, mode: "insensitive" } },
       ];
     }
     if (categoryId) where.categoryId = categoryId;
     if (manufacturerId) where.manufacturerId = manufacturerId;
+    if (rackLocation) where.rackLocation = { equals: rackLocation, mode: "insensitive" };
     if (status && (status === "ACTIVE" || status === "INACTIVE")) where.status = status;
 
     const orderBy =
       sortBy === "medicineCode"
         ? { medicineCode: sortDir as "asc" | "desc" }
+        : sortBy === "rackLocation"
+        ? { rackLocation: sortDir as "asc" | "desc" }
         : sortBy === "createdAt"
         ? { createdAt: sortDir as "asc" | "desc" }
         : { name: sortDir as "asc" | "desc" };
 
-    const medicines = await prisma.medicine.findMany({
-      where,
-      orderBy,
-      include: {
-        category: true,
-        manufacturer: true,
-        inventories: {
-          where: req.activeBranchId ? { branchId: req.activeBranchId } : {},
-          include: { branch: { select: { id: true, name: true, code: true } } },
-        },
-        batches: {
-          where: {
-            ...(req.activeBranchId ? { branchId: req.activeBranchId } : {}),
-            availableQty: { gt: 0 },
+    const [medicines, distinctRacks] = await Promise.all([
+      prisma.medicine.findMany({
+        where,
+        orderBy,
+        include: {
+          category: true,
+          manufacturer: true,
+          inventories: {
+            where: req.activeBranchId ? { branchId: req.activeBranchId } : {},
+            include: { branch: { select: { id: true, name: true, code: true } } },
           },
-          orderBy: { expiryDate: "asc" },
-          take: 5,
+          batches: {
+            where: {
+              ...(req.activeBranchId ? { branchId: req.activeBranchId } : {}),
+              availableQty: { gt: 0 },
+            },
+            orderBy: { expiryDate: "asc" },
+            take: 5,
+          },
         },
-      },
-    });
+      }),
+      prisma.medicine.findMany({
+        where: { deletedAt: null },
+        distinct: ["rackLocation"],
+        select: { rackLocation: true },
+        orderBy: { rackLocation: "asc" },
+      }),
+    ]);
 
     const formatted = medicines.map((m) => ({
       ...m,
       totalStock: m.inventories.reduce((acc, inv) => acc + inv.totalAvailableQty, 0),
     }));
 
-    return res.json({ medicines: formatted });
+    return res.json({
+      medicines: formatted,
+      racks: distinctRacks.map((r) => r.rackLocation).filter(Boolean),
+    });
   } catch (err) {
     next(err);
   }
@@ -335,6 +355,7 @@ router.get("/barcode-lookup/:barcode", requirePermission("medicines:view"), asyn
           hsnCode: existing.hsnCode,
           gstRate: Number(existing.gstRate),
           barcode: existing.barcode || barcode,
+          rackLocation: existing.rackLocation,
           prescriptionType: existing.prescriptionType,
           storageCondition: existing.storageCondition,
           minReorderLevel: existing.minReorderLevel,
@@ -516,6 +537,17 @@ router.put("/:id", requirePermission("medicines:manage"), validateBody(medicineS
       data: req.body,
       include: { category: true, manufacturer: true },
     });
+
+    if (typeof req.body.rackLocation === "string" && req.body.rackLocation.trim()) {
+      await prisma.medicineBatch.updateMany({
+        where: {
+          medicineId: existing.id,
+          status: "ACTIVE",
+          ...(req.activeBranchId ? { branchId: req.activeBranchId } : {}),
+        },
+        data: { storageLocation: req.body.rackLocation.trim() },
+      });
+    }
 
     await createAuditLog({
       userId: req.user!.id,

@@ -12,10 +12,11 @@ import { syncInventoryTotal } from "./inventory.routes.js";
 const router = Router();
 router.use(authenticate);
 
-// Fast POS search by medicine name, generic name, medicine code, or barcode with FEFO active batches
+// Fast POS search by medicine name, generic name, rack location, medicine code, or barcode with FEFO active batches
 router.get("/search", requirePermission("pos:sell"), async (req, res, next) => {
   try {
     const q = ((req.query.q as string) || "").trim();
+    const rack = ((req.query.rack as string) || "").trim();
     const branchId = resolveTargetBranchId(req, req.query.branchId as string | undefined);
     if (!branchId) return res.status(400).json({ error: "Select a specific branch for POS billing" });
 
@@ -24,6 +25,7 @@ router.get("/search", requirePermission("pos:sell"), async (req, res, next) => {
       where: {
         deletedAt: null,
         status: "ACTIVE",
+        ...(rack ? { rackLocation: { equals: rack, mode: "insensitive" } } : {}),
         ...(q
           ? {
               OR: [
@@ -32,11 +34,13 @@ router.get("/search", requirePermission("pos:sell"), async (req, res, next) => {
                 { brandName: { contains: q, mode: "insensitive" } },
                 { barcode: { equals: q } },
                 { medicineCode: { contains: q, mode: "insensitive" } },
+                { rackLocation: { contains: q, mode: "insensitive" } },
               ],
             }
           : {}),
       },
-      take: 25,
+      orderBy: { name: "asc" },
+      take: 40,
       include: {
         category: { select: { name: true } },
         batches: {
@@ -62,6 +66,7 @@ router.get("/search", requirePermission("pos:sell"), async (req, res, next) => {
       hsnCode: m.hsnCode,
       gstRate: num(m.gstRate),
       barcode: m.barcode,
+      rackLocation: m.rackLocation,
       prescriptionType: m.prescriptionType,
       category: m.category.name,
       totalAvailable: m.batches.reduce((sum, b) => sum + b.availableQty, 0),

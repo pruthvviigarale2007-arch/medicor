@@ -164,7 +164,7 @@ const receivePoSchema = z.object({
         batchNumber: z.string().min(2),
         manufacturingDate: z.string().min(4),
         expiryDate: z.string().min(4),
-        storageLocation: z.string().default("Rack A-01"),
+        storageLocation: z.string().trim().optional(),
       })
     )
     .min(1),
@@ -219,6 +219,10 @@ router.post("/:id/receive", requirePermission("purchases:receive"), validateBody
           });
           batchId = existingBatch.id;
         } else {
+          const med = await tx.medicine.findUnique({
+            where: { id: poItem.medicineId },
+            select: { rackLocation: true },
+          });
           const batch = await tx.medicineBatch.create({
             data: {
               batchNumber: rec.batchNumber,
@@ -233,7 +237,7 @@ router.post("/:id/receive", requirePermission("purchases:receive"), validateBody
               gstRate: poItem.gstRate,
               initialQty: rec.receivedQty,
               availableQty: rec.receivedQty,
-              storageLocation: rec.storageLocation,
+              storageLocation: rec.storageLocation || med?.rackLocation || "Rack A-01",
               status: "ACTIVE",
             },
           });
